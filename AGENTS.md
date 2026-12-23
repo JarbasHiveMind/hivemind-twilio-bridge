@@ -1,12 +1,12 @@
 # AGENTS.md: hivemind-twilio-bridge
 
-Connects Twilio SMS to a HiveMind mesh. A text message to your Twilio number goes to [hivemind-core](https://github.com/JarbasHiveMind/HiveMind-core) as an utterance. The spoken reply goes back to the sender as SMS.
+Connects Twilio SMS to a HiveMind mesh. A text message to your Twilio number goes to [hivemind-core](https://github.com/JarbasHiveMind/HiveMind-core) as an utterance. The `speak` reply goes back to the sender as SMS.
 
 ## Map
 
 - `hivemind_twilio_bridge/__init__.py`: the `HiveMindTwilioBridge` class.
 - `hivemind_twilio_bridge/__main__.py`: the command line.
-- `tests/`: the tests. Both sides are mocks.
+- `tests/`: `test_bridge.py` (mocks), `test_identity.py` (a hivemind-core on loopback), `test_version_file.py`.
 - `docs/`: [index](docs/index.md), setup, reference.
 - `Dockerfile`, `docker-compose.yml`: the container.
 
@@ -18,7 +18,7 @@ uv pip install -p .venv/bin/python --prerelease=allow -e ".[test]"
 .venv/bin/python -m pytest tests/ -q
 ```
 
-The tests do not open a connection, so they do not prove a live handshake or delivery.
+`test_identity.py` proves the handshake and one utterance. No test proves a reply or delivery through Twilio.
 
 ## Rules
 
@@ -26,8 +26,10 @@ The tests do not open a connection, so they do not prove a live handshake or del
 - `connect()` gets a finite `handshake_max_retries`. The client default retries without end.
 - Drop input that arrives before the connection is complete.
 - Send the text of a `speak` reply without changes.
+- The default identity is `NodeIdentity(app_name="twilio-bridge")`. An installation with only the shared identity file keeps its key.
+- The release workflow reads the block between the two markers in `version.py`. Keep the markers.
 - hivemind-core owns the permissions of the client. Do not work around a denial.
-- Reply handlers run on the thread of the HiveMind client and send with a blocking call. A change to an async client needs `asyncio.run_coroutine_threadsafe`.
+- Reply handlers run on the thread of the HiveMind client and send with a blocking call.
 
 ## Contributions
 

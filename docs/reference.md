@@ -43,7 +43,30 @@ Options:
   --help                     Show this message and exit.
 ```
 
-`--site-id` defaults to `twilio` and `--lang` to `en-us`. A `--host` without `ws://` or `wss://` gets `ws://`. `--self-signed` accepts a self-signed certificate on a `wss://` server.
+`--web-host` defaults to `0.0.0.0` and `--web-port` to 8080. `--site-id` defaults to `twilio` and `--lang` to `en-us`. A `--host` without `ws://` or `wss://` gets `ws://`. `--self-signed` accepts a self-signed certificate on a `wss://` server.
+
+## Credentials
+
+The identity file is `~/.config/hivemind/twilio-bridge/_identity.json`. `XDG_CONFIG_HOME` replaces `~/.config`. If this file does not exist, the bridge reads the shared `~/.config/hivemind/_identity.json`, if there is one. An option replaces the stored value.
+
+| Option | Field in the identity file |
+| :--- | :--- |
+| `--access-key` | `access_key` |
+| `--password` | `password` |
+| `--host` | `default_master` |
+| `--port` | none: the command always uses the option, default 5678 |
+
+## HTTP endpoint
+
+The bridge serves `POST /sms`. It reads two form fields, `From` and `Body`.
+
+| Request | Answer | Utterance |
+| :--- | :--- | :--- |
+| `From` and `Body` with text | 200, empty TwiML `<Response/>` | sent |
+| `Body` with only spaces | 200, empty TwiML `<Response/>` | none |
+| `From` or `Body` absent or empty | 422 | none |
+
+A picture message with no text has an empty `Body`. The bridge does not read media. The reply goes later through the Twilio REST API.
 
 ## Message flow
 
@@ -51,35 +74,53 @@ For each SMS, the bridge sends one `recognizer_loop:utterance` message:
 
 | Field | Value |
 | :--- | :--- |
-| `data.utterances` | the text |
+| `data.utterances` | a list with the text |
 | `data.lang` | the value of `--lang` |
 | `context.session.session_id` | `twilio-<sender number>` |
-| `context.platform`, `context.source` | the name of the bridge |
-| more context | `from_number`, `user.phone_number` |
+| `context.session.site_id` | the value of `--site-id` |
+| `context.platform`, `context.source` | `HiveMindTwilioBridgeV0.1` |
+| `context.destination` | `HiveMind` |
+| `context.from_number`, `context.user.phone_number` | the sender number |
 
-It sends the `utterance` of each `speak` reply, without changes, to the phone number in the context of the reply.
+For each `speak` reply, the bridge sends `data.utterance` without changes to the number in `context.from_number`. It ignores a reply without that number or without text. If the Twilio API call fails, the bridge writes the error to the log and does not try again.
 
-The code also has a fixed reply, `I don't know how to answer that`, for the topic `hive.complete_intent_failure`. Nothing sends that topic ([issue 12](https://github.com/JarbasHiveMind/hivemind-twilio-bridge/issues/12)).
+The code also has a fixed reply, `I don't know how to answer that`, for the topic `hive.complete_intent_failure`. Neither hivemind-core nor ovos-core sends that topic ([issue 12](https://github.com/JarbasHiveMind/hivemind-twilio-bridge/issues/12)).
 
 ## Limits
 
-- It ignores an SMS with an empty body.
-- `POST /sms` answers with an empty TwiML `<Response/>`. The reply goes later through the Twilio REST API.
+- It does not take voice calls.
+- It does not check the `X-Twilio-Signature` header ([issue 14](https://github.com/JarbasHiveMind/hivemind-twilio-bridge/issues/14)).
 - It has no list of allowed senders.
-- An SMS that arrives before the connection to hivemind-core is complete is dropped.
+- It does not keep an SMS that it cannot send to hivemind-core.
 
 ## Use from Python
 
-`HiveMindTwilioBridge` in `hivemind_twilio_bridge` takes the same settings as the command. `handshake_max_retries` (default 10) is only a parameter of the class. You can pass your own `client`, a `HiveMessageBusClient`.
+The class `HiveMindTwilioBridge` is in the package `hivemind_twilio_bridge`.
+
+| Parameter | Default |
+| :--- | :--- |
+| `account_sid`, `auth_token`, `twilio_number` | none, necessary without `twilio_client` |
+| `key`, `password`, `host` | from the identity |
+| `port` | 5678 |
+| `self_signed` | `False` |
+| `lang`, `site_id` | `en-us`, `twilio` |
+| `handshake_max_retries` | 10 |
+| `client` | a `HiveMessageBusClient` that the bridge builds |
+| `identity` | `NodeIdentity(app_name="twilio-bridge")` |
+| `twilio_client` | a `twilio.rest.Client` that the bridge builds at the first reply |
+
+Call `connect_hivemind()`, then serve the FastAPI application in `bridge.app`. Call `stop()` to close the HiveMind connection. The class does not start a web server. It drops an SMS that arrives before `connect_hivemind()` returns.
 
 ## Tests
+
+In a checkout:
 
 ```bash
 uv pip install --prerelease=allow -e ".[test]"
 pytest tests/
 ```
 
-The tests replace the outbound client of the service and `HiveMessageBusClient` with mocks. They do not exercise Twilio or a running hivemind-core.
+`tests/test_bridge.py` replaces the Twilio client and the HiveMind client with mocks. `tests/test_identity.py` starts a hivemind-core on a loopback port and checks which identity the bridge uses. `tests/test_version_file.py` checks the version block. No test uses a Twilio account.
 
 ---
 
