@@ -75,7 +75,6 @@ def _sms(text, sender="+15550001111"):
     return {"MessageSid": "SM1", "From": sender, "To": "+15550002222", "Body": text}
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="hivemind-twilio-bridge#14")
 def test_a_request_that_twilio_did_not_sign_is_refused(bridge, utterances):
     web = TestClient(bridge.app)
     unsigned = web.post("/sms", data=_sms("no signature"))

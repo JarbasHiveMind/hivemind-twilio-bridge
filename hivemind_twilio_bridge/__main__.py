@@ -13,12 +13,13 @@ from hivemind_twilio_bridge import HiveMindTwilioBridge
 def connect_twilio_to_hivemind(account_sid, auth_token, twilio_number,
                                 key=None, password=None, host=None,
                                 port=5678, self_signed=False,
-                                lang="en-us", site_id="twilio"):
+                                lang="en-us", site_id="twilio",
+                                public_url=None):
     bridge = HiveMindTwilioBridge(
         account_sid=account_sid, auth_token=auth_token,
         twilio_number=twilio_number, key=key, password=password,
         host=host, port=port, self_signed=self_signed, lang=lang,
-        site_id=site_id,
+        site_id=site_id, public_url=public_url,
     )
     bridge.connect_hivemind()
     return bridge
@@ -33,9 +34,11 @@ def connect_twilio_to_hivemind(account_sid, auth_token, twilio_number,
               help="The Twilio phone number this bridge sends replies from, "
                    "E.164 format e.g. +15551234567")
 @click.option("--public-url", default=None,
-              help="Public base URL this bridge is reachable at (informational; "
-                   "printed at startup as a reminder of what to configure as "
-                   "the Twilio webhook, e.g. https://example.com)")
+              help="Public base URL at which Twilio reaches this bridge, without "
+                   "/sms, e.g. https://example.com. Twilio signs this URL, so it "
+                   "must match the webhook configured in Twilio. Set it when a "
+                   "proxy or tunnel is in front of the bridge (default: the URL "
+                   "of the request)")
 @click.option("--web-host", default="0.0.0.0", help="address to bind the webhook server to")
 @click.option("--web-port", type=int, default=8080, help="port to bind the webhook server to")
 @click.option("--access-key", "key", default=None,
@@ -60,11 +63,11 @@ def main(twilio_account_sid, twilio_auth_token, twilio_number, public_url,
         account_sid=twilio_account_sid, auth_token=twilio_auth_token,
         twilio_number=twilio_number, key=key, password=password,
         host=hive_host, port=port, self_signed=self_signed, lang=lang,
-        site_id=site_id,
+        site_id=site_id, public_url=public_url,
     )
 
     if public_url:
-        LOG.info(f"set the Twilio SMS webhook to: {public_url.rstrip('/')}/sms")
+        LOG.info(f"set the Twilio SMS webhook to: {bridge.public_url}/sms")
     else:
         LOG.info("set the Twilio number's 'A MESSAGE COMES IN' webhook to "
                   "this bridge's public URL + /sms")

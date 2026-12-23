@@ -129,3 +129,8 @@ before inventing a new pattern here.
   `<Response/>` back to Twilio) if the HiveMind connection is not yet up —
   forwarding earlier would get the connection killed by the hub instead of
   just failing the one message. Keep this check on any new inbound path.
+- **No unsigned request goes further than `check_signature()`.** It runs as a
+  dependency of `POST /sms`, before FastAPI validates the form, and answers 403.
+  Every new inbound path needs the same dependency. Twilio signs the public URL,
+  not the URL that the web server sees: keep `public_url` in the check, and keep
+  the validation of the Twilio SDK instead of a copy of its algorithm.

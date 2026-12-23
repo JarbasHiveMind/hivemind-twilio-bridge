@@ -7,8 +7,7 @@ utterances, and the hub's spoken replies are sent back as SMS to the
 same phone number.
 
 This bridge needs a real Twilio account and a real phone number. It has
-not been exercised against live Twilio traffic or a real HiveMind hub —
-only unit-tested with both sides mocked.
+not been exercised against live Twilio traffic.
 
 ## Getting a Twilio account and number
 
@@ -20,7 +19,8 @@ only unit-tested with both sides mocked.
    account.
 2. In the [Twilio console](https://console.twilio.com), copy your
    **Account SID** and **Auth Token** from the dashboard. Treat the
-   Auth Token like a password.
+   Auth Token like a password. If the account has a primary and a
+   secondary Auth Token, use the primary one.
 3. Buy (or claim the free trial) a phone number with SMS capability:
    console sidebar → Phone Numbers → Buy a number. Note the number in
    E.164 format, e.g. `+15551234567`.
@@ -38,6 +38,33 @@ the public internet, so you need either a public server or a tunnel
    URL `https://your-public-host/sms`. Save.
 
 Twilio will now POST every inbound SMS to this bridge.
+
+### Signature check
+
+Twilio signs each request with your Auth Token. The bridge checks the
+`X-Twilio-Signature` header and answers 403 to a request with a wrong
+signature or none. The text of a refused request does not reach the
+assistant.
+
+The signature covers the URL that you entered in the Twilio console. Give
+the same address to the bridge as `--public-url`, without `/sms`:
+
+| Webhook in the Twilio console | Option of the bridge |
+| :--- | :--- |
+| `https://your-public-host/sms` | `--public-url https://your-public-host` |
+| `https://your-public-host/bridge/sms` | `--public-url https://your-public-host/bridge` |
+
+Without `--public-url` the bridge uses the URL that its web server sees.
+Behind a proxy, a tunnel or Docker, that URL is usually different, and
+then the bridge refuses each SMS.
+
+If your SMS get no reply, look for `refused a webhook request` in the log
+of the bridge. The line shows the URL that the bridge checked. Compare it
+with the URL in the Twilio console, then compare the Auth Token.
+
+The bridge checks signatures made with the Auth Token only. It refuses
+requests that Twilio signs with a
+[shared key](https://www.twilio.com/docs/usage/webhooks/webhook-shared-keys).
 
 ## Registering the bridge on the hub
 
@@ -117,6 +144,7 @@ and `docker compose up`.
 - Runs a FastAPI web server exposing `POST /sms`, the webhook Twilio
   calls on every inbound SMS with `From` (sender's E.164 number) and
   `Body` (message text) as form fields.
+- Answers 403 to a request that Twilio did not sign with your Auth Token.
 - Connects to the HiveMind hub with
   `hivemind_bus_client.HiveMessageBusClient`.
 - Drops empty messages and anything received before the HiveMind
@@ -141,8 +169,7 @@ pip install -e .[test]
 pytest tests/
 ```
 
-The test suite mocks both the Twilio REST client and the HiveMind
-`HiveMessageBusClient`, so it runs without a live Twilio account or a
-live hub. It has not been exercised against real Twilio traffic or a
-real HiveMind hub — that needs an actual Twilio account and phone
-number, which this repository does not have.
+The tests need no Twilio account. The Twilio REST client is a mock, and
+the tests sign their requests as Twilio does. `tests/e2e/` connects the
+bridge to a real hivemind-core in the same process. The bridge has not
+been exercised against real Twilio traffic.

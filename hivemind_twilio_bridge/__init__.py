@@ -23,7 +23,7 @@ recurring bug across every HiveMind bridge written so far:
 """
 from typing import Optional
 
-from fastapi import FastAPI, Form, Response
+from fastapi import Depends, FastAPI, Form, HTTPException, Request, Response
 from hivemind_bus_client import (
     HiveMessage,
     HiveMessageType,
@@ -32,6 +32,7 @@ from hivemind_bus_client import (
 from hivemind_bus_client.identity import NodeIdentity
 from ovos_bus_client.message import Message
 from ovos_utils.log import LOG
+from twilio.request_validator import RequestValidator
 
 platform = "HiveMindTwilioBridgeV0.1"
 
@@ -60,13 +61,16 @@ class HiveMindTwilioBridge:
                  *,
                  client: Optional[HiveMessageBusClient] = None,
                  identity: Optional[NodeIdentity] = None,
-                 twilio_client=None):
+                 twilio_client=None,
+                 public_url: Optional[str] = None):
         """
         Parameters
         ----------
-        account_sid, auth_token: Twilio account credentials, used to send
-            replies via the REST API. Required unless ``twilio_client`` is
-            injected (tests).
+        account_sid: Twilio account, used to send replies via the REST API.
+            Required unless ``twilio_client`` is injected (tests).
+        auth_token: Twilio Auth Token of the account. It sends the replies,
+            and it checks the signature of each webhook request. Always
+            required.
         twilio_number: the Twilio phone number this bridge sends replies
             from. Required unless ``twilio_client`` is injected.
         key, password, host, port, self_signed: HiveMind hub connection.
@@ -83,10 +87,17 @@ class HiveMindTwilioBridge:
         twilio_client: pre-built ``twilio.rest.Client`` (tests). When not
             given, one is built lazily from account_sid/auth_token the
             first time a reply needs to be sent.
+        public_url: base URL at which Twilio reaches this bridge, without
+            ``/sms``. Twilio signs the URL that it calls, so a bridge behind
+            a proxy that changes the scheme, the host or the path needs it.
+            Default: the URL of the request as the web server sees it.
         """
-        if twilio_client is None and not (account_sid and auth_token and twilio_number):
+        if not auth_token:
+            raise ValueError("auth_token is required to check the signature "
+                             "of the webhook requests")
+        if twilio_client is None and not (account_sid and twilio_number):
             raise ValueError(
-                "account_sid, auth_token and twilio_number are required "
+                "account_sid and twilio_number are required "
                 "unless a twilio_client is injected"
             )
 
@@ -96,7 +107,9 @@ class HiveMindTwilioBridge:
         self.lang = lang
         self.site_id = site_id
         self.handshake_max_retries = handshake_max_retries
+        self.public_url = public_url.rstrip("/") if public_url else None
         self._twilio_client = twilio_client
+        self._request_validator = RequestValidator(auth_token)
 
         self.client = client or HiveMessageBusClient(
             key=key,
@@ -110,7 +123,8 @@ class HiveMindTwilioBridge:
         self._connected = False
 
         self.app = FastAPI()
-        self.app.add_api_route("/sms", self.handle_sms_webhook, methods=["POST"])
+        self.app.add_api_route("/sms", self.handle_sms_webhook, methods=["POST"],
+                               dependencies=[Depends(self.check_signature)])
 
     # ------------------------------------------------------------------
     # lifecycle
@@ -154,6 +168,25 @@ class HiveMindTwilioBridge:
     # ------------------------------------------------------------------
     # Twilio -> HiveMind
     # ------------------------------------------------------------------
+    async def check_signature(self, request: Request) -> None:
+        """Refuse a request that Twilio did not sign with ``auth_token``."""
+        url = str(request.url)
+        if self.public_url:
+            query = f"?{request.url.query}" if request.url.query else ""
+            url = f"{self.public_url}/sms{query}"
+        form = await request.form()
+        signature = request.headers.get("X-Twilio-Signature", "")
+        try:
+            signed = self._request_validator.validate(url, form, signature)
+        except (TypeError, ValueError):
+            # an uploaded file, or a Host header with a malformed port
+            signed = False
+        if not signed:
+            LOG.warning("refused a webhook request: X-Twilio-Signature does not "
+                        "match %r. If Twilio sent it, check the auth token, and "
+                        "set the public URL to the one configured in Twilio", url)
+            raise HTTPException(status_code=403)
+
     async def handle_sms_webhook(self, From: str = Form(...),
                                   Body: str = Form(...)) -> Response:
         """Twilio's inbound-SMS webhook.
