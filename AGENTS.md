@@ -18,7 +18,7 @@ uv pip install -p .venv/bin/python --prerelease=allow -e ".[test]"
 .venv/bin/python -m pytest tests/ -q
 ```
 
-`test_identity.py` proves the handshake and one utterance. No test proves a reply or delivery through Twilio.
+`test_identity.py` proves the handshake and one utterance. `test_bridge.py` checks the reply with a mock Twilio client. No test gets a reply from a running hivemind-core, and no test uses the Twilio service.
 
 ## Rules
 

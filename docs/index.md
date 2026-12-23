@@ -24,7 +24,7 @@ flowchart LR
 
 ## Quickstart
 
-[Register the bridge](setup.md#1-register-the-bridge-on-hivemind-core) on hivemind-core first. Then run these commands on the machine of the bridge:
+[Register the bridge](setup.md#1-register-the-bridge-on-hivemind-core) on hivemind-core first. Then run these commands on the machine of the bridge. Replace `127.0.0.1` with the address of hivemind-core:
 
 ```bash
 uv venv

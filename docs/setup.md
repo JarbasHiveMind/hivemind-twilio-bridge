@@ -14,7 +14,7 @@ With no agent, an SMS gets no reply. Install a prerelease of hivemind-core, beca
 
 ## Start
 
-After the [registration](#1-register-the-bridge-on-hivemind-core), these commands start the bridge:
+After the [registration](#1-register-the-bridge-on-hivemind-core), these commands start the bridge. Replace `127.0.0.1` with the address of hivemind-core:
 
 ```bash
 uv venv
@@ -70,7 +70,7 @@ The install also gives you the `hivemind-client` command.
 
 ## 3. Store the identity
 
-On the machine of the bridge:
+On the machine of the bridge, store the credentials. Replace `127.0.0.1` with the address of hivemind-core:
 
 ```bash
 hivemind-client --app twilio-bridge set-identity --key <access-key> --password <password> --host ws://127.0.0.1
