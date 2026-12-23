@@ -28,7 +28,7 @@ Keep `--prerelease=allow`. The stable release `0.1.0` can wait without end for a
 
 You need these items:
 
-- A hivemind-core server with an agent behind it, for example ovos-core. With no agent, an SMS gets no reply. Install a prerelease of hivemind-core, because the stable release does not work.
+- A hivemind-core server with an agent behind it, for example ovos-core. With no agent, an SMS gets no reply. Install a prerelease of hivemind-core, because the stable release does not work. [Setup](docs/setup.md#1-register-the-bridge-on-hivemind-core) gives the command.
 - A Twilio account and a phone number with SMS.
 - A public URL that reaches the bridge.
 

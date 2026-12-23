@@ -29,10 +29,10 @@ hivemind-twilio-bridge \
 
 ## 1. Register the bridge on hivemind-core
 
-On the machine of hivemind-core, install a prerelease if it is not installed:
+On the machine of hivemind-core, install a prerelease in the environment of hivemind-core. The current prereleases need Python 3.11 or later. `-U` replaces an installed stable release:
 
 ```bash
-uv pip install --prerelease=allow hivemind-core
+uv pip install -U --prerelease=allow hivemind-core
 ```
 
 Then add the bridge as a client:
