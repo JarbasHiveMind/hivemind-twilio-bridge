@@ -19,8 +19,7 @@ not been exercised against live Twilio traffic.
    account.
 2. In the [Twilio console](https://console.twilio.com), copy your
    **Account SID** and **Auth Token** from the dashboard. Treat the
-   Auth Token like a password. If the account has a primary and a
-   secondary Auth Token, use the primary one.
+   Auth Token like a password.
 3. Buy (or claim the free trial) a phone number with SMS capability:
    console sidebar → Phone Numbers → Buy a number. Note the number in
    E.164 format, e.g. `+15551234567`.
@@ -46,21 +45,33 @@ Twilio signs each request with your Auth Token. The bridge checks the
 signature or none. The text of a refused request does not reach the
 assistant.
 
-The signature covers the URL that you entered in the Twilio console. Give
-the same address to the bridge as `--public-url`, without `/sms`:
+The signature covers the form fields and the URL that you entered in the
+Twilio console. Give that address to the bridge without `/sms`, as
+`--public-url` or as `PUBLIC_URL` in Docker:
 
-| Webhook in the Twilio console | Option of the bridge |
+| Webhook in the Twilio console | Public URL of the bridge |
 | :--- | :--- |
-| `https://your-public-host/sms` | `--public-url https://your-public-host` |
-| `https://your-public-host/bridge/sms` | `--public-url https://your-public-host/bridge` |
+| `https://your-public-host/sms` | `https://your-public-host` |
+| `https://your-public-host/bridge/sms` | `https://your-public-host/bridge` |
 
-Without `--public-url` the bridge uses the URL that its web server sees.
+The public URL does not change the path that the bridge serves, which is
+always `/sms`. In the second row, the proxy must remove `/bridge`. When
+the address of your tunnel changes, change it in the Twilio console and
+in the bridge. Start the tunnel first, because the bridge needs its
+address.
+
+Without a public URL the bridge uses the URL that its web server sees.
 Behind a proxy, a tunnel or Docker, that URL is usually different, and
 then the bridge refuses each SMS.
 
+Twilio signs with the primary Auth Token. When you promote a secondary
+Auth Token to primary, give it to the bridge and start the bridge again.
+With Compose, run `docker compose up -d` after you change a value.
+
 If your SMS get no reply, look for `refused a webhook request` in the log
-of the bridge. The line shows the URL that the bridge checked. Compare it
-with the URL in the Twilio console, then compare the Auth Token.
+of the bridge (`docker compose logs` with Compose). The line shows the
+URL that the bridge checked. Compare it with the URL in the Twilio
+console, then compare the Auth Token.
 
 The bridge checks signatures made with the Auth Token only. It refuses
 requests that Twilio signs with a
