@@ -29,6 +29,7 @@ from hivemind_bus_client import (
     HiveMessageType,
     HiveMessageBusClient,
 )
+from hivemind_bus_client.identity import NodeIdentity
 from ovos_bus_client.message import Message
 from ovos_utils.log import LOG
 
@@ -58,6 +59,7 @@ class HiveMindTwilioBridge:
                  handshake_max_retries: int = DEFAULT_HANDSHAKE_MAX_RETRIES,
                  *,
                  client: Optional[HiveMessageBusClient] = None,
+                 identity: Optional[NodeIdentity] = None,
                  twilio_client=None):
         """
         Parameters
@@ -76,6 +78,8 @@ class HiveMindTwilioBridge:
         client: pre-built HiveMessageBusClient (tests / advanced setups).
             NOTE: HiveMessageBusClient does NOT open a connection in
             __init__ -- call connect_hivemind() to connect.
+        identity: HiveMind identity of this bridge; default: the identity of
+            the application ``twilio-bridge``.
         twilio_client: pre-built ``twilio.rest.Client`` (tests). When not
             given, one is built lazily from account_sid/auth_token the
             first time a reply needs to be sent.
@@ -101,6 +105,7 @@ class HiveMindTwilioBridge:
             port=port,
             useragent=platform,
             self_signed=self_signed,
+            identity=identity or NodeIdentity(app_name="twilio-bridge"),
         )
         self._connected = False
 

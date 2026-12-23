@@ -9,10 +9,20 @@ readme = "readme.md"
 authors = [{ name = "jarbasAI", email = "jarbasai@mailfence.com" }]
 license = { text = "Apache-2.0" }
 requires-python = ">=3.10"
-dynamic = ["version", "dependencies"]
+dynamic = ["version"]
+dependencies = [
+    "hivemind-bus-client>=1.2.11a2",
+    "ovos-utils",
+    "ovos-bus-client>=2.0.0a3",
+    "fastapi>=0.100.0",
+    "uvicorn>=0.23.0",
+    "twilio>=8.0.0",
+    "click>=8.0.0",
+    "python-multipart>=0.0.6",
+]
 
 [project.optional-dependencies]
-test = ["pytest", "pytest-asyncio", "httpx<1.0"]
+test = ["pytest", "pytest-asyncio", "httpx<1.0", "hivescope>=0.8.6a1"]
 
 [project.urls]
 Homepage = "https://github.com/JarbasHiveMind/hivemind-twilio-bridge"
@@ -26,4 +36,3 @@ include-package-data = true
 
 [tool.setuptools.dynamic]
 version = { attr = "hivemind_twilio_bridge.version.__version__" }
-dependencies = { file = ["requirements.txt"] }
