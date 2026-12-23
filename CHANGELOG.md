@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.1.1a1](https://github.com/JarbasHiveMind/hivemind-twilio-bridge/tree/0.1.1a1) (2026-12-23)
+
+[Full Changelog](https://github.com/JarbasHiveMind/hivemind-twilio-bridge/compare/0.0.1a5...0.1.1a1)
+
+**Merged pull requests:**
+
+- fix: repair the version file so that releases work [\#17](https://github.com/JarbasHiveMind/hivemind-twilio-bridge/pull/17) ([JarbasAl](https://github.com/JarbasAl))
+- fix: the bridge has an identity of its own application name [\#16](https://github.com/JarbasHiveMind/hivemind-twilio-bridge/pull/16) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- ci: build\_tests collects the whole tests/ directory [\#8](https://github.com/JarbasHiveMind/hivemind-twilio-bridge/pull/8) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.0.1a5](https://github.com/JarbasHiveMind/hivemind-twilio-bridge/tree/0.0.1a5) (2026-08-15)
 
 [Full Changelog](https://github.com/JarbasHiveMind/hivemind-twilio-bridge/compare/0.0.1a4...0.0.1a5)
