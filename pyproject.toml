@@ -8,13 +8,17 @@ description = "Bridge Twilio SMS to a HiveMind node"
 readme = "readme.md"
 authors = [{ name = "jarbasAI", email = "jarbasai@mailfence.com" }]
 license = { text = "Apache-2.0" }
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dynamic = ["version"]
 dependencies = [
     "hivemind-bus-client>=1.2.11a2",
     "ovos-utils",
     "ovos-bus-client>=2.0.0a3",
-    "fastapi>=0.100.0",
+    # the first release that accepts starlette 1.3.1
+    "fastapi>=0.133.0",
+    # limits the number of form fields. Without the limit, one unsigned request
+    # with 10000 fields blocks the bridge for seconds in the signature check
+    "starlette>=1.3.1",
     "uvicorn>=0.23.0",
     "twilio>=8.0.0",
     "click>=8.0.0",

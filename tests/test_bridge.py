@@ -10,6 +10,7 @@ import hmac
 from unittest.mock import MagicMock
 
 import pytest
+from fastapi import Depends
 from fastapi.testclient import TestClient
 
 AUTH_TOKEN = "twilio-auth-token"
@@ -95,6 +96,45 @@ def test_signature_covers_the_query_of_the_webhook_url(public_url, base):
                  signed_url=f"{base}/sms?a=b%20c").status_code == 200
     assert _post(bridge, sms, path="/sms?a=x",
                  signed_url=f"{base}/sms?a=b%20c").status_code == 403
+
+
+@pytest.mark.parametrize("public_url, base", [
+    (None, "http://testserver"), ("https://example.com/bridge", "https://example.com/bridge"),
+])
+def test_signature_covers_the_path_of_the_request(public_url, base):
+    """A path that is added to the app can use the same check."""
+    sms = {"From": "+155****4567", "Body": "hello"}
+    bridge, _, _ = _make_bridge(public_url=public_url)
+    bridge.app.add_api_route("/mms", bridge.handle_sms_webhook, methods=["POST"],
+                             dependencies=[Depends(bridge.check_signature)])
+
+    assert _post(bridge, sms, path="/mms", signed_url=f"{base}/mms").status_code == 200
+    assert _post(bridge, sms, path="/mms", signed_url=f"{base}/sms").status_code == 403
+
+
+def test_a_refusal_logs_the_url_that_was_checked(monkeypatch):
+    log = MagicMock()
+    monkeypatch.setattr("hivemind_twilio_bridge.LOG", log)
+    bridge, _, _ = _make_bridge(public_url="https://example.com/bridge")
+
+    assert _post(bridge, {"From": "+155****4567", "Body": "hello"}).status_code == 403
+    text, *args = log.warning.call_args.args
+    line = text % tuple(args)
+    assert line.startswith("refused a webhook request")
+    assert "'https://example.com/bridge/sms'" in line
+
+
+def test_a_form_with_too_many_fields_is_refused_before_the_signature_check():
+    """The time that the Twilio SDK needs grows with the square of the field count."""
+    bridge, fake_client, _ = _make_bridge()
+    bridge.connect_hivemind()
+    bridge._request_validator = MagicMock()
+
+    response = TestClient(bridge.app).post("/sms", data={f"f{i}": "" for i in range(10000)})
+
+    assert response.status_code == 400
+    bridge._request_validator.validate.assert_not_called()
+    fake_client.emit.assert_not_called()
 
 
 def test_signature_covers_empty_and_non_ascii_parameters():

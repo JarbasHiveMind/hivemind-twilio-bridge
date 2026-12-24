@@ -173,7 +173,7 @@ class HiveMindTwilioBridge:
         url = str(request.url)
         if self.public_url:
             query = f"?{request.url.query}" if request.url.query else ""
-            url = f"{self.public_url}/sms{query}"
+            url = f"{self.public_url}{request.url.path}{query}"
         form = await request.form()
         signature = request.headers.get("X-Twilio-Signature", "")
         try:
