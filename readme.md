@@ -54,10 +54,11 @@ Twilio console. Give that address to the bridge without `/sms`, as
 | `https://your-public-host/sms` | `https://your-public-host` |
 | `https://your-public-host/bridge/sms` | `https://your-public-host/bridge` |
 
-If the webhook URL contains a user name and password
-(`https://user:password@your-public-host/sms`), leave them out of the
-public URL. Twilio does not sign them, so the bridge refuses each SMS if
-the public URL contains them, and it writes the password to its log.
+Does the webhook URL in the Twilio console contain a user name and
+password, as in `https://user:password@your-public-host/sms`? Keep them
+in the console, but do not write them in the public URL. Twilio does not
+sign them. If the public URL contains them, the bridge refuses each SMS
+and writes the password to its log.
 
 The public URL does not change the path that the bridge serves, which is
 always `/sms`. In the second row, the proxy must remove `/bridge`. When
@@ -76,7 +77,7 @@ With Compose, run `docker compose up -d` after you change a value.
 If your SMS get no reply, look for `refused a webhook request` in the log
 of the bridge (`docker compose logs` with Compose). The line shows the
 URL that the bridge checked. Compare it with the URL in the Twilio
-console, then compare the Auth Token.
+console, without the user name and password. Then compare the Auth Token.
 
 The bridge checks signatures made with the Auth Token only. It refuses
 requests that Twilio signs with a
@@ -186,6 +187,7 @@ pytest tests/
 ```
 
 The tests need no Twilio account. The Twilio REST client is a mock, and
-the tests sign their requests as Twilio does. `tests/e2e/` connects the
-bridge to a real hivemind-core in the same process. The bridge has not
-been exercised against real Twilio traffic.
+the tests sign their requests as Twilio does. `tests/e2e/` and
+`tests/test_identity.py` connect the bridge to a real hivemind-core in
+the same process. The bridge has not been exercised against real Twilio
+traffic.

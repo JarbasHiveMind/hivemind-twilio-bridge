@@ -31,7 +31,8 @@ before inventing a new pattern here.
 - Run the suite in the foreground: `python3 -m pytest tests/ -q`. The Twilio
   REST client is always a mock, so no test finds a break in the real Twilio
   API. `tests/test_bridge.py` also mocks `HiveMessageBusClient`. `tests/e2e/`
-  connects the bridge to a real hivemind-core in the same process.
+  and `tests/test_identity.py` connect the bridge to a real hivemind-core in the
+  same process.
 - `uv`, never `pip`. If latest prereleases fail to install or resolve, that
   is a bug to FIX at the source, not to work around with a pin downgrade.
 

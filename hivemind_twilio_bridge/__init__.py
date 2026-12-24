@@ -183,8 +183,9 @@ class HiveMindTwilioBridge:
             signed = False
         if not signed:
             LOG.warning("refused a webhook request: X-Twilio-Signature does not "
-                        "match %r. If Twilio sent it, check the auth token, and "
-                        "set the public URL to the one configured in Twilio", url)
+                        "match %r. If Twilio sent it, check the auth token, and set "
+                        "the public URL to the webhook URL in the Twilio console, "
+                        "without /sms and without a user name and password", url)
             raise HTTPException(status_code=403)
 
     async def handle_sms_webhook(self, From: str = Form(...),
