@@ -54,6 +54,11 @@ Twilio console. Give that address to the bridge without `/sms`, as
 | `https://your-public-host/sms` | `https://your-public-host` |
 | `https://your-public-host/bridge/sms` | `https://your-public-host/bridge` |
 
+If the webhook URL contains a user name and password
+(`https://user:password@your-public-host/sms`), leave them out of the
+public URL. Twilio does not sign them, so the bridge refuses each SMS if
+the public URL contains them, and it writes the password to its log.
+
 The public URL does not change the path that the bridge serves, which is
 always `/sms`. In the second row, the proxy must remove `/bridge`. When
 the address of your tunnel changes, change it in the Twilio console and

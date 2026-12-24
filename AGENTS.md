@@ -28,11 +28,10 @@ before inventing a new pattern here.
   before adding — do not create a second test directory).
 - Set up a throwaway environment inside your clone; never touch a shared venv:
   `python3 -m venv .venv && VIRTUAL_ENV=$PWD/.venv uv pip install -e ".[test]" --prerelease=allow`
-- Run the suite in the foreground: `python3 -m pytest tests/ -q`. It mocks
-  both `twilio.rest.Client` and `HiveMessageBusClient`, so it runs without a
-  live Twilio account or a live hub — that also means it cannot catch a real
-  handshake hang or a real Twilio API break; treat it as a shape/wiring
-  check, not a live-behaviour guarantee.
+- Run the suite in the foreground: `python3 -m pytest tests/ -q`. The Twilio
+  REST client is always a mock, so no test finds a break in the real Twilio
+  API. `tests/test_bridge.py` also mocks `HiveMessageBusClient`. `tests/e2e/`
+  connects the bridge to a real hivemind-core in the same process.
 - `uv`, never `pip`. If latest prereleases fail to install or resolve, that
   is a bug to FIX at the source, not to work around with a pin downgrade.
 
@@ -131,6 +130,7 @@ before inventing a new pattern here.
   just failing the one message. Keep this check on any new inbound path.
 - **No unsigned request goes further than `check_signature()`.** It runs as a
   dependency of `POST /sms`, before FastAPI validates the form, and answers 403.
-  Every new inbound path needs the same dependency. Twilio signs the public URL,
-  not the URL that the web server sees: keep `public_url` in the check, and keep
-  the validation of the Twilio SDK instead of a copy of its algorithm.
+  Every new inbound path needs the same dependency, which checks the path of the
+  request that it gets. Twilio signs the public URL, not the URL that the web
+  server sees: keep `public_url` in the check, and keep the validation of the
+  Twilio SDK instead of a copy of its algorithm.
